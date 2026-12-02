@@ -10,6 +10,19 @@
     var detailPesanan =
         ViewBag.DetailPesanan as List<SistemInformasiRestoran.Models.DetailPesanan>
         ?? new List<SistemInformasiRestoran.Models.DetailPesanan>();
+
+    // Mengambil data diskon dari pesanan.
+    decimal subtotal = Model.Pesanan?.Subtotal ?? Model.TotalBayar;
+
+    decimal diskonBelanja =
+        Model.Pesanan?.NominalDiskonBelanja ?? 0;
+
+    decimal diskonJumat =
+        Model.Pesanan?.NominalDiskonJumat ?? 0;
+
+    decimal totalDiskon = diskonBelanja + diskonJumat;
+
+    decimal totalAkhir = Model.TotalBayar;
 }
 
 <style>
@@ -40,14 +53,16 @@
         font-size: 13px;
     }
 
-    .struk-info div {
+    .struk-info div,
+    .struk-total div {
         display: flex;
         justify-content: space-between;
-        margin-bottom: 7px;
+        margin-bottom: 8px;
         gap: 12px;
     }
 
-    .struk-info strong {
+    .struk-info strong,
+    .struk-total strong {
         text-align: right;
     }
 
@@ -69,15 +84,16 @@
         font-size: 13px;
     }
 
-    .struk-total div {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 8px;
-        gap: 12px;
+    .struk-total .diskon {
+        color: #198754;
     }
 
-    .struk-total strong {
-        text-align: right;
+    .struk-total .total-akhir {
+        border-top: 1px dashed #999;
+        padding-top: 10px;
+        margin-top: 10px;
+        font-size: 16px;
+        font-weight: bold;
     }
 
     .struk-footer {
@@ -227,10 +243,39 @@
         </table>
 
         <div class="struk-total">
+
             <div>
-                <strong>Total</strong>
+                <span>Subtotal</span>
                 <strong>
-                    Rp @Model.TotalBayar.ToString("N0", budayaRupiah)
+                    Rp @subtotal.ToString("N0", budayaRupiah)
+                </strong>
+            </div>
+
+            <div class="diskon">
+                <span>Diskon Belanja</span>
+                <strong>
+                    - Rp @diskonBelanja.ToString("N0", budayaRupiah)
+                </strong>
+            </div>
+
+            <div class="diskon">
+                <span>Promo Jumat</span>
+                <strong>
+                    - Rp @diskonJumat.ToString("N0", budayaRupiah)
+                </strong>
+            </div>
+
+            <div class="diskon">
+                <strong>Total Diskon</strong>
+                <strong>
+                    - Rp @totalDiskon.ToString("N0", budayaRupiah)
+                </strong>
+            </div>
+
+            <div class="total-akhir">
+                <span>Total Bayar</span>
+                <strong>
+                    Rp @totalAkhir.ToString("N0", budayaRupiah)
                 </strong>
             </div>
 

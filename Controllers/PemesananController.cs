@@ -44,7 +44,7 @@ namespace SistemInformasiRestoran.Controllers
             };
         }
 
-        // Menampilkan daftar meja, menu tersedia, dan keranjang.
+        // Menampilkan daftar meja, menu, dan keranjang.
         public async Task<IActionResult> Index(int? idMeja)
         {
             var viewModel = new PemesananViewModel
@@ -80,6 +80,15 @@ namespace SistemInformasiRestoran.Controllers
                 }
 
                 viewModel.Keranjang = AmbilKeranjang(idMeja.Value);
+
+                var rincian = await HitungRincianDiskonAsync(
+                    idMeja.Value,
+                    viewModel.Keranjang
+                );
+
+                viewModel.SubtotalPesanan = rincian.Subtotal;
+                viewModel.PersentaseDiskonJumat =
+                    rincian.PersentaseDiskonJumat;
             }
 
             return View(viewModel);
@@ -131,6 +140,7 @@ namespace SistemInformasiRestoran.Controllers
             }
 
             var keranjang = AmbilKeranjang(idMeja);
+
             var item = keranjang.FirstOrDefault(
                 x => x.IdMenu == idMenu);
 
@@ -182,6 +192,11 @@ namespace SistemInformasiRestoran.Controllers
                     .Select(m => m.Stok)
                     .FirstOrDefaultAsync();
 
+                var rincian = await HitungRincianDiskonAsync(
+                    idMeja,
+                    keranjang
+                );
+
                 return Json(new
                 {
                     success = true,
@@ -191,7 +206,19 @@ namespace SistemInformasiRestoran.Controllers
                     jumlah = jumlahBaru,
                     subtotal = item.Harga * item.Jumlah,
                     total = HitungTotal(keranjang),
-                    stok = stokTerbaru
+                    stok = stokTerbaru,
+
+                    subtotalPesanan = rincian.Subtotal,
+                    persentaseDiskonBelanja =
+                        rincian.PersentaseDiskonBelanja,
+                    nominalDiskonBelanja =
+                        rincian.NominalDiskonBelanja,
+                    persentaseDiskonJumat =
+                        rincian.PersentaseDiskonJumat,
+                    nominalDiskonJumat =
+                        rincian.NominalDiskonJumat,
+                    totalDiskon = rincian.TotalDiskon,
+                    totalSetelahDiskon = rincian.TotalSetelahDiskon
                 });
             }
 
@@ -229,8 +256,7 @@ namespace SistemInformasiRestoran.Controllers
                     "Data menu tidak ditemukan.", idMeja);
             }
 
-            // Jika jumlah nol atau kurang, menu boleh dihapus
-            // agar stok reservasi bisa dikembalikan.
+            // Menghapus menu jika jumlah nol atau kurang.
             if (jumlah <= 0)
             {
                 var hasilHapus =
@@ -258,6 +284,11 @@ namespace SistemInformasiRestoran.Controllers
                         .Select(m => m.Stok)
                         .FirstOrDefaultAsync();
 
+                    var rincian = await HitungRincianDiskonAsync(
+                        idMeja,
+                        keranjang
+                    );
+
                     return Json(new
                     {
                         success = true,
@@ -265,7 +296,19 @@ namespace SistemInformasiRestoran.Controllers
                         idMenu,
                         removed = true,
                         stok = stokTerbaru,
-                        total = HitungTotal(keranjang)
+                        total = HitungTotal(keranjang),
+
+                        subtotalPesanan = rincian.Subtotal,
+                        persentaseDiskonBelanja =
+                            rincian.PersentaseDiskonBelanja,
+                        nominalDiskonBelanja =
+                            rincian.NominalDiskonBelanja,
+                        persentaseDiskonJumat =
+                            rincian.PersentaseDiskonJumat,
+                        nominalDiskonJumat =
+                            rincian.NominalDiskonJumat,
+                        totalDiskon = rincian.TotalDiskon,
+                        totalSetelahDiskon = rincian.TotalSetelahDiskon
                     });
                 }
 
@@ -275,7 +318,6 @@ namespace SistemInformasiRestoran.Controllers
                 return RedirectToAction(nameof(Index), new { idMeja });
             }
 
-            // Menu yang sudah Soft Delete tidak boleh ditambah jumlahnya.
             if (menu.IsDeleted || !menu.StatusTersedia)
             {
                 return GagalAtauRedirect(
@@ -311,6 +353,11 @@ namespace SistemInformasiRestoran.Controllers
                     .Select(m => m.Stok)
                     .FirstOrDefaultAsync();
 
+                var rincian = await HitungRincianDiskonAsync(
+                    idMeja,
+                    keranjang
+                );
+
                 return Json(new
                 {
                     success = true,
@@ -320,7 +367,19 @@ namespace SistemInformasiRestoran.Controllers
                     subtotal = item.Harga * item.Jumlah,
                     total = HitungTotal(keranjang),
                     stok = stokTerbaru,
-                    removed = false
+                    removed = false,
+
+                    subtotalPesanan = rincian.Subtotal,
+                    persentaseDiskonBelanja =
+                        rincian.PersentaseDiskonBelanja,
+                    nominalDiskonBelanja =
+                        rincian.NominalDiskonBelanja,
+                    persentaseDiskonJumat =
+                        rincian.PersentaseDiskonJumat,
+                    nominalDiskonJumat =
+                        rincian.NominalDiskonJumat,
+                    totalDiskon = rincian.TotalDiskon,
+                    totalSetelahDiskon = rincian.TotalSetelahDiskon
                 });
             }
 
@@ -374,7 +433,7 @@ namespace SistemInformasiRestoran.Controllers
             return RedirectToAction(nameof(Index), new { idMeja });
         }
 
-        // Menyimpan pesanan tanpa mengurangi stok untuk kedua kalinya.
+        // Menyimpan pesanan dan menghitung seluruh diskon.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Simpan(int idMeja)
@@ -482,12 +541,14 @@ namespace SistemInformasiRestoran.Controllers
                     }
                 }
 
-                var pesanan = await _context.Pesanan
+                var pesananAktif = await _context.Pesanan
                     .FirstOrDefaultAsync(p =>
                         p.IdMeja == idMeja &&
                         p.StatusPesanan == "Diproses");
 
-                bool pesananBaru = pesanan == null;
+                bool pesananBaru = pesananAktif == null;
+
+                Pesanan pesanan;
 
                 if (pesananBaru)
                 {
@@ -497,13 +558,23 @@ namespace SistemInformasiRestoran.Controllers
                         IdUser = idUser,
                         TanggalPesanan = DateTime.Now,
                         StatusPesanan = "Diproses",
+                        Subtotal = 0,
+                        PersentaseDiskonBelanja = 0,
+                        NominalDiskonBelanja = 0,
+                        PersentaseDiskonJumat = 0,
+                        NominalDiskonJumat = 0,
                         Total = 0
                     };
 
                     _context.Pesanan.Add(pesanan);
                     await _context.SaveChangesAsync();
                 }
+                else
+                {
+                    pesanan = pesananAktif!;
+                }
 
+                // Menggabungkan menu dengan detail pesanan yang sudah ada.
                 foreach (var item in keranjang)
                 {
                     var menu = daftarMenu.First(
@@ -511,14 +582,14 @@ namespace SistemInformasiRestoran.Controllers
 
                     var detail = await _context.DetailPesanan
                         .FirstOrDefaultAsync(d =>
-                            d.IdPesanan == pesanan!.IdPesanan &&
+                            d.IdPesanan == pesanan.IdPesanan &&
                             d.IdMenu == menu.IdMenu);
 
                     if (detail == null)
                     {
                         detail = new DetailPesanan
                         {
-                            IdPesanan = pesanan!.IdPesanan,
+                            IdPesanan = pesanan.IdPesanan,
                             IdMenu = menu.IdMenu,
                             Jumlah = item.Jumlah,
                             HargaSatuan = menu.Harga,
@@ -538,9 +609,52 @@ namespace SistemInformasiRestoran.Controllers
 
                 await _context.SaveChangesAsync();
 
-                pesanan!.Total = await _context.DetailPesanan
-                    .Where(d => d.IdPesanan == pesanan.IdPesanan)
-                    .SumAsync(d => (decimal?)d.Subtotal) ?? 0;
+                // Menghitung subtotal dari seluruh detail pesanan.
+                decimal subtotalPesanan =
+                    await _context.DetailPesanan
+                        .Where(d => d.IdPesanan == pesanan.IdPesanan)
+                        .SumAsync(d => (decimal?)d.Subtotal) ?? 0;
+
+                // Diskon berdasarkan total belanja.
+                decimal persentaseDiskonBelanja =
+                    TentukanDiskonBelanja(subtotalPesanan);
+
+                decimal nominalDiskonBelanja =
+                    HitungNominalDiskon(
+                        subtotalPesanan,
+                        persentaseDiskonBelanja
+                    );
+
+                // Promo Jumat sebesar 1%.
+                decimal persentaseDiskonJumat =
+                    DateTime.Now.DayOfWeek == DayOfWeek.Friday
+                        ? 0.01m
+                        : 0m;
+
+                decimal nominalDiskonJumat =
+                    HitungNominalDiskon(
+                        subtotalPesanan,
+                        persentaseDiskonJumat
+                    );
+
+                // Total akhir setelah kedua diskon.
+                decimal totalDiskon =
+                    nominalDiskonBelanja + nominalDiskonJumat;
+
+                decimal totalAkhir =
+                    Math.Max(0, subtotalPesanan - totalDiskon);
+
+                // Menyimpan rincian diskon ke database.
+                pesanan.Subtotal = subtotalPesanan;
+                pesanan.PersentaseDiskonBelanja =
+                    persentaseDiskonBelanja;
+                pesanan.NominalDiskonBelanja =
+                    nominalDiskonBelanja;
+                pesanan.PersentaseDiskonJumat =
+                    persentaseDiskonJumat;
+                pesanan.NominalDiskonJumat =
+                    nominalDiskonJumat;
+                pesanan.Total = totalAkhir;
 
                 if (meja.StatusMeja == "Tersedia")
                 {
@@ -550,12 +664,18 @@ namespace SistemInformasiRestoran.Controllers
 
                 _context.ReservasiStok.RemoveRange(daftarReservasi);
 
+                string keterangan =
+                    $"Subtotal Rp{subtotalPesanan:N0}; " +
+                    $"Diskon belanja {persentaseDiskonBelanja * 100:N2}% " +
+                    $"(Rp{nominalDiskonBelanja:N0}); " +
+                    $"Diskon Jumat {persentaseDiskonJumat * 100:N0}% " +
+                    $"(Rp{nominalDiskonJumat:N0}); " +
+                    $"Total akhir Rp{totalAkhir:N0}.";
+
                 _context.AuditTrail.Add(BuatAudit(
                     pesananBaru ? "Buat Pesanan" : "Tambah Menu Pesanan",
                     pesanan.IdPesanan,
-                    pesananBaru
-                        ? $"Membuat pesanan baru untuk meja {meja.NomorMeja}. Total sementara Rp{pesanan.Total:N0}."
-                        : $"Menambahkan menu ke pesanan meja {meja.NomorMeja}. Total sementara Rp{pesanan.Total:N0}.",
+                    $"Pesanan Meja {meja.NomorMeja}. {keterangan}",
                     idUser
                 ));
 
@@ -565,7 +685,10 @@ namespace SistemInformasiRestoran.Controllers
                 HapusKeranjang(idMeja);
 
                 TempData["SuccessMessage"] =
-                    $"Pesanan Meja {meja.NomorMeja} berhasil disimpan. Total sementara: Rp{pesanan.Total:N0}.";
+                    $"Pesanan Meja {meja.NomorMeja} berhasil disimpan. " +
+                    $"Subtotal: Rp{subtotalPesanan:N0}. " +
+                    $"Total diskon: Rp{totalDiskon:N0}. " +
+                    $"Total akhir: Rp{totalAkhir:N0}.";
 
                 return RedirectToAction(nameof(Index), new { idMeja });
             }
@@ -578,6 +701,123 @@ namespace SistemInformasiRestoran.Controllers
 
                 return RedirectToAction(nameof(Index), new { idMeja });
             }
+        }
+
+        // Menentukan persentase diskon berdasarkan subtotal.
+        private decimal TentukanDiskonBelanja(decimal subtotal)
+        {
+            if (subtotal >= 1000000)
+                return 0.02m;    // 2%
+
+            if (subtotal >= 500000)
+                return 0.015m;   // 1,5%
+
+            if (subtotal >= 300000)
+                return 0.01m;    // 1%
+
+            if (subtotal >= 200000)
+                return 0.0075m;  // 0,75%
+
+            if (subtotal >= 100000)
+                return 0.005m;   // 0,50%
+
+            return 0m;
+        }
+
+        // Menghitung nominal diskon dengan pembulatan rupiah.
+        private decimal HitungNominalDiskon(
+            decimal subtotal,
+            decimal persentase)
+        {
+            return Math.Round(
+                subtotal * persentase,
+                0,
+                MidpointRounding.AwayFromZero
+            );
+        }
+
+        // Menghitung subtotal tersimpan + keranjang sementara
+        // sekaligus menghitung kedua promo.
+        private async Task<RincianDiskon> HitungRincianDiskonAsync(
+            int idMeja,
+            List<ItemKeranjangViewModel> keranjang)
+        {
+            var pesananAktif = await _context.Pesanan
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p =>
+                    p.IdMeja == idMeja &&
+                    p.StatusPesanan == "Diproses");
+
+            decimal subtotalTersimpan = 0;
+
+            if (pesananAktif != null)
+            {
+                subtotalTersimpan =
+                    await _context.DetailPesanan
+                        .Where(d =>
+                            d.IdPesanan == pesananAktif.IdPesanan)
+                        .SumAsync(d => (decimal?)d.Subtotal) ?? 0;
+            }
+
+            decimal subtotalKeranjang = HitungTotal(keranjang);
+
+            decimal subtotalKeseluruhan =
+                subtotalTersimpan + subtotalKeranjang;
+
+            decimal diskonBelanja =
+                TentukanDiskonBelanja(subtotalKeseluruhan);
+
+            decimal nominalDiskonBelanja =
+                HitungNominalDiskon(
+                    subtotalKeseluruhan,
+                    diskonBelanja
+                );
+
+            decimal diskonJumat =
+                DateTime.Now.DayOfWeek == DayOfWeek.Friday
+                    ? 0.01m
+                    : 0m;
+
+            decimal nominalDiskonJumat =
+                HitungNominalDiskon(
+                    subtotalKeseluruhan,
+                    diskonJumat
+                );
+
+            decimal totalDiskon =
+                nominalDiskonBelanja + nominalDiskonJumat;
+
+            decimal totalAkhir =
+                Math.Max(0, subtotalKeseluruhan - totalDiskon);
+
+            return new RincianDiskon
+            {
+                Subtotal = subtotalKeseluruhan,
+                PersentaseDiskonBelanja = diskonBelanja,
+                NominalDiskonBelanja = nominalDiskonBelanja,
+                PersentaseDiskonJumat = diskonJumat,
+                NominalDiskonJumat = nominalDiskonJumat,
+                TotalDiskon = totalDiskon,
+                TotalSetelahDiskon = totalAkhir
+            };
+        }
+
+        // Penampung hasil perhitungan diskon.
+        private class RincianDiskon
+        {
+            public decimal Subtotal { get; set; }
+
+            public decimal PersentaseDiskonBelanja { get; set; }
+
+            public decimal NominalDiskonBelanja { get; set; }
+
+            public decimal PersentaseDiskonJumat { get; set; }
+
+            public decimal NominalDiskonJumat { get; set; }
+
+            public decimal TotalDiskon { get; set; }
+
+            public decimal TotalSetelahDiskon { get; set; }
         }
 
         // Memeriksa permintaan AJAX.
@@ -609,7 +849,7 @@ namespace SistemInformasiRestoran.Controllers
             return RedirectToAction(nameof(Index), new { idMeja });
         }
 
-        // Menghitung total keranjang.
+        // Menghitung total keranjang sementara.
         private decimal HitungTotal(
             List<ItemKeranjangViewModel> keranjang)
         {

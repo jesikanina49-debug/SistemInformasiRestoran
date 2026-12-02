@@ -20,6 +20,25 @@ namespace SistemInformasiRestoran.Models
         [StringLength(30)]
         public string StatusPesanan { get; set; } = "Diproses";
 
+        // Total pesanan sebelum diskon
+        [Column(TypeName = "decimal(12,2)")]
+        public decimal Subtotal { get; set; }
+
+        // Diskon berdasarkan total belanja
+        [Column(TypeName = "decimal(5,4)")]
+        public decimal PersentaseDiskonBelanja { get; set; }
+
+        [Column(TypeName = "decimal(12,2)")]
+        public decimal NominalDiskonBelanja { get; set; }
+
+        // Diskon khusus setiap hari Jumat
+        [Column(TypeName = "decimal(5,4)")]
+        public decimal PersentaseDiskonJumat { get; set; }
+
+        [Column(TypeName = "decimal(12,2)")]
+        public decimal NominalDiskonJumat { get; set; }
+
+        // Total akhir setelah seluruh diskon
         [Column(TypeName = "decimal(12,2)")]
         public decimal Total { get; set; }
 

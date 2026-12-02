@@ -10,9 +10,18 @@
         List<SistemInformasiRestoran.Models.DetailPesanan>
         ?? new List<SistemInformasiRestoran.Models.DetailPesanan>();
 
-    decimal total = daftarDetail.Sum(d => d.Subtotal);
+    // Subtotal sebelum diskon.
+    decimal subtotal = Model.Subtotal;
 
-    // Menggunakan format angka internasional agar JavaScript bisa membacanya.
+    // Total akhir setelah diskon.
+    decimal total = Model.Total;
+
+    // Menghitung total potongan diskon.
+    decimal totalDiskon =
+        Model.NominalDiskonBelanja +
+        Model.NominalDiskonJumat;
+
+    // Format angka agar dapat dibaca JavaScript.
     string totalAngka = total.ToString(CultureInfo.InvariantCulture);
 }
 
@@ -20,7 +29,7 @@
 
     <div class="mb-4">
         <h2 class="fw-bold">Detail Pembayaran</h2>
-        <p class="text-muted">Periksa pesanan sebelum menyelesaikan pembayaran.</p>
+        <p class="text-muted">Periksa pesanan dan diskon sebelum menyelesaikan pembayaran.</p>
     </div>
 
     @if (TempData["ErrorMessage"] != null)
@@ -32,6 +41,7 @@
 
     <div class="row g-4">
 
+        <!-- INFORMASI DAN RINCIAN PESANAN -->
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
@@ -95,8 +105,53 @@
                         </div>
                     }
 
+                    <hr />
+
+                    <!-- RINCIAN DISKON -->
+                    <h5 class="fw-bold mb-3">Rincian Diskon</h5>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal Pesanan</span>
+                        <span class="fw-semibold">
+                            Rp @subtotal.ToString("N0")
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>
+                            Diskon Belanja
+                            (@((Model.PersentaseDiskonBelanja * 100).ToString("0.##"))%)
+                        </span>
+
+                        <span class="text-success fw-semibold">
+                            - Rp @Model.NominalDiskonBelanja.ToString("N0")
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>
+                            Promo Jumat
+                            (@((Model.PersentaseDiskonJumat * 100).ToString("0.##"))%)
+                        </span>
+
+                        <span class="text-success fw-semibold">
+                            - Rp @Model.NominalDiskonJumat.ToString("N0")
+                        </span>
+                    </div>
+
+                    <hr />
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="fw-semibold">Total Diskon</span>
+
+                        <span class="fw-bold text-success">
+                            - Rp @totalDiskon.ToString("N0")
+                        </span>
+                    </div>
+
                     <div class="d-flex justify-content-between align-items-center mt-3">
                         <span class="fw-bold fs-5">Total Tagihan</span>
+
                         <span class="fw-bold fs-4 text-primary">
                             Rp @total.ToString("N0")
                         </span>
@@ -106,6 +161,7 @@
             </div>
         </div>
 
+        <!-- FORM PEMBAYARAN -->
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
@@ -143,11 +199,11 @@
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">
-                                Total Tagihan
+                                Total yang Harus Dibayar
                             </label>
 
                             <input type="text"
-                                   class="form-control"
+                                   class="form-control fw-bold text-primary"
                                    value="Rp @total.ToString("N0")"
                                    readonly />
                         </div>
@@ -182,6 +238,7 @@
                         <button type="submit"
                                 class="btn btn-success w-100"
                                 onclick="return confirm('Apakah pembayaran sudah benar?')">
+                            <i class="bi bi-check-circle"></i>
                             Proses Pembayaran
                         </button>
 

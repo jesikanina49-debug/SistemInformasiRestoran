@@ -7,9 +7,111 @@
 
 <div class="container-fluid py-3">
 
+    <!-- JUDUL HALAMAN -->
     <div class="mb-4">
         <h2 class="fw-bold">Pemesanan Menu</h2>
-        <p class="text-muted">Pilih meja dan tambahkan makanan atau minuman ke pesanan.</p>
+        <p class="text-muted">
+            Pilih meja dan tambahkan makanan atau minuman ke pesanan.
+        </p>
+    </div>
+
+    <!-- INFORMASI PROMO UNTUK PELANGGAN -->
+    <div class="card border-0 shadow-sm mb-4"
+         style="background: linear-gradient(120deg, #e8f5ec, #f7fff9);">
+
+        <div class="card-body p-4">
+
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-gift-fill text-success fs-3"></i>
+                <div>
+                    <h5 class="fw-bold text-success mb-0">
+                        PROMO SPESIAL RESTO POS
+                    </h5>
+                    <small class="text-muted">
+                        Nikmati potongan harga untuk pesanan Anda!
+                    </small>
+                </div>
+            </div>
+
+            <div class="row g-3">
+
+                <!-- DISKON BELANJA -->
+                <div class="col-md-7">
+                    <div class="bg-white rounded p-3 h-100 border">
+
+                        <h6 class="fw-bold text-success">
+                            <i class="bi bi-tags-fill"></i>
+                            Diskon Belanja
+                        </h6>
+
+                        <p class="small text-muted mb-2">
+                            Semakin besar total belanja, semakin besar diskon yang didapatkan.
+                        </p>
+
+                        <table class="table table-sm mb-0">
+                            <tbody>
+                                <tr>
+                                    <td>Di bawah Rp100.000</td>
+                                    <td class="text-end">0%</td>
+                                </tr>
+                                <tr>
+                                    <td>Rp100.000 – kurang dari Rp200.000</td>
+                                    <td class="text-end fw-bold text-success">0,50%</td>
+                                </tr>
+                                <tr>
+                                    <td>Rp200.000 – kurang dari Rp300.000</td>
+                                    <td class="text-end fw-bold text-success">0,75%</td>
+                                </tr>
+                                <tr>
+                                    <td>Rp300.000 – kurang dari Rp500.000</td>
+                                    <td class="text-end fw-bold text-success">1%</td>
+                                </tr>
+                                <tr>
+                                    <td>Rp500.000 – kurang dari Rp1.000.000</td>
+                                    <td class="text-end fw-bold text-success">1,5%</td>
+                                </tr>
+                                <tr>
+                                    <td>Rp1.000.000 atau lebih</td>
+                                    <td class="text-end fw-bold text-success">2%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PROMO JUMAT -->
+                <div class="col-md-5">
+                    <div class="bg-white rounded p-3 h-100 border">
+
+                        <h6 class="fw-bold text-success">
+                            <i class="bi bi-calendar-heart-fill"></i>
+                            Promo Jumat
+                        </h6>
+
+                        <div class="text-center py-3">
+                            <h1 class="display-4 fw-bold text-success mb-0">
+                                1%
+                            </h1>
+                            <span class="badge bg-success">
+                                Setiap Hari Jumat
+                            </span>
+                        </div>
+
+                        <p class="small text-muted mb-0 text-center">
+                            Dapatkan tambahan diskon 1% dari subtotal pesanan setiap hari Jumat.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="alert alert-success mt-3 mb-0 py-2 small">
+                <i class="bi bi-info-circle-fill"></i>
+                Diskon belanja dan promo Jumat dapat diperoleh bersamaan jika memenuhi ketentuan.
+                Kedua diskon dihitung dari subtotal awal.
+            </div>
+
+        </div>
     </div>
 
     <div id="pesanAjax"></div>
@@ -38,54 +140,50 @@
         </div>
     }
 
-    
-        <!-- PILIH MEJA -->
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
-                <h5 class="fw-bold mb-3">Pilih Meja</h5>
+    <!-- PILIH MEJA -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
 
-                <div class="d-flex flex-wrap gap-2">
-                    @foreach (var meja in Model.DaftarMeja)
-                    {
-                        <a asp-controller="Pemesanan"
-                        asp-action="Index"
-                        asp-route-idMeja="@meja.IdMeja"
-                        class="btn @(Model.MejaDipilih?.IdMeja == meja.IdMeja ? "btn-primary" : "btn-outline-primary")"
-                        onclick="@(meja.StatusMeja == "Digunakan" ? "return confirm('Meja ini sedang terisi dan masih memiliki pesanan yang belum dibayar. Apakah Anda ingin melanjutkan dan menambahkan pesanan ke tagihan yang sama?')" : null)">
+            <h5 class="fw-bold mb-3">Pilih Meja</h5>
 
-                            @meja.NomorMeja
-
-                            @if (meja.StatusMeja == "Digunakan")
-                            {
-                                <span class="badge bg-warning text-dark ms-1">
-                                    Terisi
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-success ms-1">
-                                    Tersedia
-                                </span>
-                            }
-                        </a>
-                    }
-                </div>
-
-                @if (Model.MejaDipilih != null)
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var meja in Model.DaftarMeja)
                 {
-                    <div class="alert alert-primary mt-3 mb-0">
-                        Meja dipilih:
-                        <strong>@Model.MejaDipilih.NomorMeja</strong>
-                    </div>
-                }
-                else
-                {
-                    <p class="text-muted mt-3 mb-0">
-                        Silakan pilih meja terlebih dahulu.
-                    </p>
+                    <a asp-controller="Pemesanan"
+                       asp-action="Index"
+                       asp-route-idMeja="@meja.IdMeja"
+                       class="btn @(Model.MejaDipilih?.IdMeja == meja.IdMeja ? "btn-primary" : "btn-outline-primary")"
+                       onclick="@(meja.StatusMeja == "Digunakan" ? "return confirm('Meja ini sedang terisi dan masih memiliki pesanan yang belum dibayar. Apakah Anda ingin melanjutkan dan menambahkan pesanan ke tagihan yang sama?')" : null)">
+
+                        @meja.NomorMeja
+
+                        @if (meja.StatusMeja == "Digunakan")
+                        {
+                            <span class="badge bg-warning text-dark ms-1">Terisi</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success ms-1">Tersedia</span>
+                        }
+                    </a>
                 }
             </div>
+
+            @if (Model.MejaDipilih != null)
+            {
+                <div class="alert alert-primary mt-3 mb-0">
+                    Meja dipilih:
+                    <strong>@Model.MejaDipilih.NomorMeja</strong>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted mt-3 mb-0">
+                    Silakan pilih meja terlebih dahulu.
+                </p>
+            }
         </div>
+    </div>
 
     @if (Model.MejaDipilih != null)
     {
@@ -93,6 +191,7 @@
 
             <!-- DAFTAR MENU -->
             <div class="col-lg-8">
+
                 <h5 class="fw-bold mb-3">Daftar Menu</h5>
 
                 @if (!Model.DaftarMenu.Any())
@@ -108,6 +207,7 @@
                         @foreach (var menu in Model.DaftarMenu)
                         {
                             <div class="col-6 col-md-4 col-xl-3">
+
                                 <div class="card h-100 border-0 shadow-sm">
 
                                     @if (!string.IsNullOrWhiteSpace(menu.Gambar))
@@ -169,8 +269,8 @@
                                                 <i class="bi bi-plus-circle"></i>
                                                 Tambah
                                             </button>
-                                        </form>
 
+                                        </form>
                                     </div>
                                 </div>
                             </div>
@@ -179,8 +279,9 @@
                 }
             </div>
 
-            <!-- KERANJANG -->
+            <!-- KERANJANG DAN RINGKASAN TAGIHAN -->
             <div class="col-lg-4">
+
                 <div class="card border-0 shadow-sm">
                     <div class="card-body">
 
@@ -213,6 +314,7 @@
                                          data-id-menu="@item.IdMenu">
 
                                         <div class="d-flex justify-content-between">
+
                                             <div>
                                                 <div class="fw-semibold" data-nama-item>
                                                     @item.NamaMenu
@@ -226,6 +328,7 @@
                                             <div class="fw-bold" data-subtotal>
                                                 Rp @item.Subtotal.ToString("N0")
                                             </div>
+
                                         </div>
 
                                         <div class="d-flex justify-content-between align-items-center mt-3">
@@ -309,24 +412,100 @@
                                                     <i class="bi bi-trash"></i>
                                                     Hapus
                                                 </button>
+
                                             </form>
 
                                         </div>
                                     </div>
                                 }
                             }
+                        </div>
+
+                        <!-- TOTAL KERANJANG -->
+                        <div class="d-flex justify-content-between mt-4 border-top pt-3">
+
+                            <span class="fw-semibold">Total Keranjang</span>
+
+                            <span class="fw-bold text-primary"
+                                  id="totalKeranjang"
+                                  data-total="@Model.Total">
+                                Rp @Model.Total.ToString("N0")
+                            </span>
 
                         </div>
 
-                        <!-- TOTAL -->
-                        <div class="d-flex justify-content-between mt-4">
-                            <h5 class="fw-bold">Total</h5>
+                        <small class="text-muted d-block mt-1">
+                            Total ini hanya menghitung menu yang sedang ada di keranjang.
+                        </small>
 
-                            <h5 class="fw-bold text-primary"
-                                id="totalKeranjang"
-                                data-total="@Model.Total">
-                                Rp @Model.Total.ToString("N0")
-                            </h5>
+                        <!-- RINGKASAN DISKON -->
+                        <div class="border rounded p-3 mt-4">
+
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-receipt"></i>
+                                Ringkasan Tagihan
+                            </h6>
+
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Subtotal Pesanan</span>
+                                <span id="subtotalPesanan">
+                                    Rp @Model.SubtotalPesanan.ToString("N0")
+                                </span>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-2">
+
+                                <span>
+                                    Diskon Belanja
+                                    (<span id="persentaseDiskonBelanja">@((Model.PersentaseDiskonBelanja * 100).ToString("0.##"))</span>%)
+                                </span>
+
+                                <span class="text-success" id="nominalDiskonBelanja">
+                                    - Rp @Model.NominalDiskonBelanja.ToString("N0")
+                                </span>
+
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-2">
+
+                                <span>
+                                    Promo Jumat
+                                    (<span id="persentaseDiskonJumat">@((Model.PersentaseDiskonJumat * 100).ToString("0.##"))</span>%)
+                                </span>
+
+                                <span class="text-success" id="nominalDiskonJumat">
+                                    - Rp @Model.NominalDiskonJumat.ToString("N0")
+                                </span>
+
+                            </div>
+
+                            <hr />
+
+                            <div class="d-flex justify-content-between mb-2">
+
+                                <span class="fw-semibold">Total Diskon</span>
+
+                                <span class="fw-bold text-success" id="totalDiskon">
+                                    - Rp @Model.TotalDiskon.ToString("N0")
+                                </span>
+
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+
+                                <span class="fw-bold">Total Akhir</span>
+
+                                <span class="fw-bold fs-5 text-primary"
+                                      id="totalSetelahDiskon">
+                                    Rp @Model.TotalSetelahDiskon.ToString("N0")
+                                </span>
+
+                            </div>
+
+                            <small class="text-muted d-block mt-3">
+                                Diskon belanja dan promo Jumat dihitung dari subtotal pesanan.
+                            </small>
+
                         </div>
 
                         <!-- SIMPAN PESANAN -->
@@ -346,15 +525,17 @@
                                     id="tombolSimpanPesanan"
                                     disabled="@(!Model.Keranjang.Any())"
                                     onclick="return confirm('Simpan pesanan untuk meja ini?')">
+
                                 <i class="bi bi-save"></i>
                                 Simpan Pesanan
+
                             </button>
+
                         </form>
 
                     </div>
                 </div>
             </div>
-
         </div>
     }
 </div>
@@ -365,12 +546,17 @@
         const urlHapus = '@Url.Action("Hapus", "Pemesanan")';
 
         function formatRupiah(angka) {
-            return new Intl.NumberFormat('id-ID').format(angka);
+            return new Intl.NumberFormat('id-ID').format(angka || 0);
+        }
+
+        function formatPersentase(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                maximumFractionDigits: 2
+            }).format((angka || 0) * 100);
         }
 
         function tampilkanPesan(pesan, jenis = 'success') {
             const tempat = document.getElementById('pesanAjax');
-
             tempat.innerHTML = '';
 
             const alert = document.createElement('div');
@@ -424,7 +610,6 @@
             item.dataset.cartItem = '';
             item.dataset.idMenu = data.idMenu;
 
-            // Informasi menu dan subtotal.
             const bagianAtas = document.createElement('div');
             bagianAtas.className = 'd-flex justify-content-between';
 
@@ -451,7 +636,6 @@
             bagianAtas.appendChild(informasi);
             bagianAtas.appendChild(subtotal);
 
-            // Tombol jumlah.
             const bagianBawah = document.createElement('div');
             bagianBawah.className =
                 'd-flex justify-content-between align-items-center mt-3';
@@ -500,7 +684,6 @@
             kontrolJumlah.appendChild(jumlah);
             kontrolJumlah.appendChild(formTambah);
 
-            // Tombol hapus.
             const formHapus = document.createElement('form');
             formHapus.method = 'post';
             formHapus.action = urlHapus;
@@ -512,8 +695,7 @@
             const tombolHapus = document.createElement('button');
             tombolHapus.type = 'submit';
             tombolHapus.className = 'btn btn-outline-danger btn-sm';
-            tombolHapus.innerHTML =
-                '<i class="bi bi-trash"></i> Hapus';
+            tombolHapus.innerHTML = '<i class="bi bi-trash"></i> Hapus';
 
             formHapus.appendChild(tombolHapus);
 
@@ -581,16 +763,42 @@
             }
         }
 
-        function perbaruiTotal(total) {
+        // Memperbarui total keranjang sementara.
+        function perbaruiTotalKeranjang(total) {
             const totalElement = document.getElementById('totalKeranjang');
 
             totalElement.textContent = 'Rp ' + formatRupiah(total);
             totalElement.dataset.total = total;
         }
 
+        // Memperbarui seluruh ringkasan diskon dari hasil controller.
+        function perbaruiRingkasanDiskon(hasil) {
+            document.getElementById('subtotalPesanan').textContent =
+                'Rp ' + formatRupiah(hasil.subtotalPesanan);
+
+            document.getElementById('persentaseDiskonBelanja').textContent =
+                formatPersentase(hasil.persentaseDiskonBelanja);
+
+            document.getElementById('nominalDiskonBelanja').textContent =
+                '- Rp ' + formatRupiah(hasil.nominalDiskonBelanja);
+
+            document.getElementById('persentaseDiskonJumat').textContent =
+                formatPersentase(hasil.persentaseDiskonJumat);
+
+            document.getElementById('nominalDiskonJumat').textContent =
+                '- Rp ' + formatRupiah(hasil.nominalDiskonJumat);
+
+            document.getElementById('totalDiskon').textContent =
+                '- Rp ' + formatRupiah(hasil.totalDiskon);
+
+            document.getElementById('totalSetelahDiskon').textContent =
+                'Rp ' + formatRupiah(hasil.totalSetelahDiskon);
+        }
+
         function perbaruiTampilanKosong() {
             const keranjang = document.getElementById('keranjangPesanan');
-            const jumlahItem = keranjang.querySelectorAll('[data-cart-item]').length;
+            const jumlahItem =
+                keranjang.querySelectorAll('[data-cart-item]').length;
 
             if (jumlahItem === 0) {
                 keranjang.innerHTML = `
@@ -609,6 +817,7 @@
 
         // AJAX untuk tombol Tambah, +, dan -.
         document.addEventListener('submit', async function (event) {
+
             const form = event.target.closest(
                 '.js-add-form, .js-quantity-form'
             );
@@ -650,12 +859,12 @@
 
                 const idMenu = hasil.idMenu;
 
-                // Perbarui stok pada kartu menu.
                 if (typeof hasil.stok === 'number') {
                     perbaruiStok(idMenu, hasil.stok);
                 }
 
-                const keranjang = document.getElementById('keranjangPesanan');
+                const keranjang =
+                    document.getElementById('keranjangPesanan');
 
                 let item = keranjang.querySelector(
                     `[data-cart-item][data-id-menu="${idMenu}"]`
@@ -697,9 +906,8 @@
                             idMeja
                         );
 
-                        const placeholder = document.getElementById(
-                            'keranjangKosong'
-                        );
+                        const placeholder =
+                            document.getElementById('keranjangKosong');
 
                         if (placeholder) {
                             placeholder.remove();
@@ -719,7 +927,9 @@
                         'Rp ' + formatRupiah(hasil.subtotal);
                 }
 
-                perbaruiTotal(hasil.total);
+                // Perbarui total keranjang dan rincian diskon.
+                perbaruiTotalKeranjang(hasil.total);
+                perbaruiRingkasanDiskon(hasil);
 
                 tampilkanPesan(hasil.message, 'success');
 
@@ -730,8 +940,12 @@
                 );
             } finally {
                 if (isTambahMenu) {
+                    const idMenuForm = form.querySelector(
+                        'input[name="idMenu"]'
+                    ).value;
+
                     const labelStok = document.querySelector(
-                        `[data-stok-menu="${form.querySelector('input[name="idMenu"]').value}"]`
+                        `[data-stok-menu="${idMenuForm}"]`
                     );
 
                     const stok = labelStok

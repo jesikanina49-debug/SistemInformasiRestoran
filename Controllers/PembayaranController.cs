@@ -163,24 +163,22 @@ namespace SistemInformasiRestoran.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                decimal totalBayar = await _context.DetailPesanan
-                    .Where(d => d.IdPesanan == idPesanan)
-                    .SumAsync(d => (decimal?)d.Subtotal) ?? 0;
+                // Menggunakan total akhir pesanan setelah diskon.
+                decimal totalBayar = pesanan.Total;
 
                 if (totalBayar <= 0)
                 {
                     await transaction.RollbackAsync();
 
                     TempData["ErrorMessage"] =
-                        "Pesanan belum memiliki menu.";
+                        "Total pesanan tidak valid.";
 
                     return RedirectToAction(
                         nameof(Detail),
                         new { id = idPesanan });
                 }
 
-                // Meja tetap dicari meskipun sudah Soft Delete,
-                // karena transaksi lama harus tetap dapat diselesaikan.
+                // Mencari meja meskipun sudah Soft Delete.
                 var meja = await _context.Meja
                     .FirstOrDefaultAsync(m =>
                         m.IdMeja == pesanan.IdMeja);
@@ -195,6 +193,7 @@ namespace SistemInformasiRestoran.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
+                // Pembayaran non-tunai dianggap dibayar sesuai tagihan.
                 if (metodePembayaran != "Tunai")
                 {
                     uangDiterima = totalBayar;
@@ -226,16 +225,16 @@ namespace SistemInformasiRestoran.Controllers
 
                 _context.Pembayaran.Add(pembayaran);
 
-                pesanan.Total = totalBayar;
+                // Total pesanan tidak diubah karena sudah termasuk diskon.
                 pesanan.StatusPesanan = "Selesai";
 
                 meja.StatusMeja = "Tersedia";
                 meja.MulaiDigunakan = null;
 
-                // Simpan pembayaran terlebih dahulu agar IdPembayaran terbentuk.
+                // Simpan pembayaran agar IdPembayaran terbentuk.
                 await _context.SaveChangesAsync();
 
-                // Audit menggunakan IdPembayaran yang sebenarnya.
+                // Mencatat Audit Trail pembayaran.
                 _context.AuditTrail.Add(BuatAudit(
                     "Pembayaran",
                     "pembayaran",
@@ -249,9 +248,12 @@ namespace SistemInformasiRestoran.Controllers
                 await transaction.CommitAsync();
 
                 TempData["SuccessMessage"] =
-                    $"Pembayaran berhasil! Kembalian: Rp {kembalian:N0}.";
+                    "Pembayaran berhasil disimpan.";
 
-                return RedirectToAction(nameof(Index));
+                // Langsung membuka struk setelah pembayaran berhasil.
+                return RedirectToAction(
+                    nameof(Struk),
+                    new { id = pembayaran.IdPembayaran });
             }
             catch
             {
@@ -264,8 +266,35 @@ namespace SistemInformasiRestoran.Controllers
             }
         }
 
+        // Menampilkan struk pembayaran.
+        public async Task<IActionResult> Struk(int id)
+        {
+            var pembayaran = await _context.Pembayaran
+                .Include(p => p.Pesanan)
+                   .ThenInclude(p => p!.Meja)
+                .FirstOrDefaultAsync(p =>
+                    p.IdPembayaran == id);
+
+            if (pembayaran == null)
+            {
+                TempData["ErrorMessage"] =
+                    "Struk pembayaran tidak ditemukan.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            var detailPesanan = await _context.DetailPesanan
+                .Include(d => d.Menu)
+                .Where(d => d.IdPesanan == pembayaran.IdPesanan)
+                .ToListAsync();
+
+            ViewBag.DetailPesanan = detailPesanan;
+
+            return View(pembayaran);
+        }
+
         // Membatalkan pesanan yang belum dibayar.
-        // Khusus Manager. Data transaksi tidak dihapus permanen.
+        // Khusus Manager.
         [Authorize(Roles = "Manager")]
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -327,8 +356,7 @@ namespace SistemInformasiRestoran.Controllers
                     .Where(d => d.IdPesanan == id)
                     .ToListAsync();
 
-                // Mengembalikan stok sesuai jumlah setiap menu.
-                // Menu tetap dicari meskipun sudah Soft Delete.
+                // Mengembalikan stok menu.
                 foreach (var detail in detailPesanan)
                 {
                     var menu = await _context.Menu
@@ -339,17 +367,20 @@ namespace SistemInformasiRestoran.Controllers
                     {
                         menu.Stok += detail.Jumlah;
 
+                        string namaMenu =
+                            menu.NamaMenu ?? "Menu tidak diketahui";
+
                         _context.AuditTrail.Add(BuatAudit(
                             "Pengembalian Stok",
                             "menu",
                             menu.IdMenu,
-                            $"Stok {menu.NamaMenu} dikembalikan sebanyak {detail.Jumlah} karena pesanan #{id} dibatalkan.",
+                            $"Stok {namaMenu} dikembalikan sebanyak {detail.Jumlah} karena pesanan #{id} dibatalkan.",
                             idUser
                         ));
                     }
                 }
 
-                // Mengubah status pesanan, bukan menghapus datanya.
+                // Mengubah status pesanan, bukan menghapus data.
                 pesanan.StatusPesanan = "Dibatalkan";
 
                 // Memeriksa apakah meja masih memiliki pesanan aktif lain.
@@ -372,6 +403,7 @@ namespace SistemInformasiRestoran.Controllers
                     }
                 }
 
+                // Audit pembatalan pesanan.
                 _context.AuditTrail.Add(BuatAudit(
                     "Pembatalan Pesanan",
                     "pesanan",
