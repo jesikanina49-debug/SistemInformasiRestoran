@@ -15,105 +15,6 @@
         </p>
     </div>
 
-    <!-- INFORMASI PROMO UNTUK PELANGGAN -->
-    <div class="card border-0 shadow-sm mb-4"
-         style="background: linear-gradient(120deg, #e8f5ec, #f7fff9);">
-
-        <div class="card-body p-4">
-
-            <div class="d-flex align-items-center gap-2 mb-3">
-                <i class="bi bi-gift-fill text-success fs-3"></i>
-                <div>
-                    <h5 class="fw-bold text-success mb-0">
-                        PROMO SPESIAL RESTO POS
-                    </h5>
-                    <small class="text-muted">
-                        Nikmati potongan harga untuk pesanan Anda!
-                    </small>
-                </div>
-            </div>
-
-            <div class="row g-3">
-
-                <!-- DISKON BELANJA -->
-                <div class="col-md-7">
-                    <div class="bg-white rounded p-3 h-100 border">
-
-                        <h6 class="fw-bold text-success">
-                            <i class="bi bi-tags-fill"></i>
-                            Diskon Belanja
-                        </h6>
-
-                        <p class="small text-muted mb-2">
-                            Semakin besar total belanja, semakin besar diskon yang didapatkan.
-                        </p>
-
-                        <table class="table table-sm mb-0">
-                            <tbody>
-                                <tr>
-                                    <td>Di bawah Rp100.000</td>
-                                    <td class="text-end">0%</td>
-                                </tr>
-                                <tr>
-                                    <td>Rp100.000 – kurang dari Rp200.000</td>
-                                    <td class="text-end fw-bold text-success">0,50%</td>
-                                </tr>
-                                <tr>
-                                    <td>Rp200.000 – kurang dari Rp300.000</td>
-                                    <td class="text-end fw-bold text-success">0,75%</td>
-                                </tr>
-                                <tr>
-                                    <td>Rp300.000 – kurang dari Rp500.000</td>
-                                    <td class="text-end fw-bold text-success">1%</td>
-                                </tr>
-                                <tr>
-                                    <td>Rp500.000 – kurang dari Rp1.000.000</td>
-                                    <td class="text-end fw-bold text-success">1,5%</td>
-                                </tr>
-                                <tr>
-                                    <td>Rp1.000.000 atau lebih</td>
-                                    <td class="text-end fw-bold text-success">2%</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- PROMO JUMAT -->
-                <div class="col-md-5">
-                    <div class="bg-white rounded p-3 h-100 border">
-
-                        <h6 class="fw-bold text-success">
-                            <i class="bi bi-calendar-heart-fill"></i>
-                            Promo Jumat
-                        </h6>
-
-                        <div class="text-center py-3">
-                            <h1 class="display-4 fw-bold text-success mb-0">
-                                1%
-                            </h1>
-                            <span class="badge bg-success">
-                                Setiap Hari Jumat
-                            </span>
-                        </div>
-
-                        <p class="small text-muted mb-0 text-center">
-                            Dapatkan tambahan diskon 1% dari subtotal pesanan setiap hari Jumat.
-                        </p>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="alert alert-success mt-3 mb-0 py-2 small">
-                <i class="bi bi-info-circle-fill"></i>
-                Diskon belanja dan promo Jumat dapat diperoleh bersamaan jika memenuhi ketentuan.
-                Kedua diskon dihitung dari subtotal awal.
-            </div>
-
-        </div>
-    </div>
-
     <div id="pesanAjax"></div>
 
     @if (TempData["SuccessMessage"] != null)
@@ -438,7 +339,7 @@
                             Total ini hanya menghitung menu yang sedang ada di keranjang.
                         </small>
 
-                        <!-- RINGKASAN DISKON -->
+                        <!-- RINGKASAN TAGIHAN -->
                         <div class="border rounded p-3 mt-4">
 
                             <h6 class="fw-bold mb-3">

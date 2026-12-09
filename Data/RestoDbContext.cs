@@ -1,4 +1,3 @@
-
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +26,8 @@ namespace SistemInformasiRestoran.Data
         public DbSet<Pembayaran> Pembayaran { get; set; }
         public DbSet<ReservasiStok> ReservasiStok { get; set; }
         public DbSet<AuditTrail> AuditTrail { get; set; }
+
+        public DbSet<PengaturanDiskon> PengaturanDiskon { get; set; }
 
         // Mengambil ID pengguna yang sedang login.
         private int? AmbilIdUser()

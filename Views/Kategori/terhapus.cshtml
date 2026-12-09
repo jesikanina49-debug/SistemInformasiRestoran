@@ -1,0 +1,111 @@
+
+@model IEnumerable<SistemInformasiRestoran.Models.Kategori>
+
+@{
+    ViewData["Title"] = "Kategori Terhapus";
+}
+
+<div class="container-fluid py-3">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Kategori Terhapus</h2>
+            <p class="text-muted mb-0">
+                Daftar kategori yang telah dihapus dan dapat dipulihkan.
+            </p>
+        </div>
+
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Kembali
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            @if (Model == null || !Model.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-trash3 text-muted"
+                       style="font-size: 45px;"></i>
+
+                    <h5 class="mt-3">Tidak Ada Kategori Terhapus</h5>
+
+                    <p class="text-muted mb-0">
+                        Belum ada kategori yang dihapus.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Kategori</th>
+                                <th class="text-center">Aksi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @{
+                                int nomor = 1;
+                            }
+
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@nomor</td>
+
+                                    <td class="fw-semibold">
+                                        @item.NamaKategori
+                                    </td>
+
+                                    <td class="text-center">
+                                        <form asp-action="Restore"
+                                              asp-route-id="@item.IdKategori"
+                                              method="post"
+                                              onsubmit="return confirm('Yakin ingin memulihkan kategori ini?');">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <button type="submit"
+                                                    class="btn btn-success btn-sm">
+                                                <i class="bi bi-arrow-counterclockwise"></i>
+                                                Pulihkan
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+
+                                nomor++;
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+            }
+
+        </div>
+    </div>
+</div>

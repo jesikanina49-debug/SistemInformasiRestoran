@@ -37,11 +37,14 @@ namespace SistemInformasiRestoran.Controllers
             int idData,
             string keterangan)
         {
-            var idUser = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var idUser = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
 
             return new AuditTrail
             {
-                IdUser = int.TryParse(idUser, out int hasil) ? hasil : null,
+                IdUser = int.TryParse(idUser, out int hasil)
+                    ? hasil : null,
+
                 NamaUser = User.Identity?.Name ?? "SYSTEM",
                 Aktivitas = aktivitas,
                 NamaTabel = "menu",
@@ -81,7 +84,7 @@ namespace SistemInformasiRestoran.Controllers
             return View();
         }
 
-        // Menyimpan menu baru dan Audit Trail dalam satu transaksi.
+        // Menyimpan menu baru dan Audit Trail.
         [Authorize(Roles = "Manager")]
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -121,7 +124,9 @@ namespace SistemInformasiRestoran.Controllers
             {
                 if (fileGambar != null && fileGambar.Length > 0)
                 {
-                    gambarDisimpan = await SimpanGambarAsync(fileGambar);
+                    gambarDisimpan =
+                        await SimpanGambarAsync(fileGambar);
+
                     menu.Gambar = gambarDisimpan;
                 }
 
@@ -434,6 +439,69 @@ namespace SistemInformasiRestoran.Controllers
 
                 return RedirectToAction(nameof(Index));
             }
+        }
+
+        // =========================================
+        // FITUR BARU: MENAMPILKAN DATA TERHAPUS
+        // =========================================
+
+        [Authorize(Roles = "Manager")]
+        [HttpGet]
+        public async Task<IActionResult> Terhapus()
+        {
+            var daftarMenu = await _context.Menu
+                .Where(m => m.IsDeleted)
+                .Include(m => m.Kategori)
+                .AsNoTracking()
+                .OrderBy(m => m.NamaMenu)
+                .ToListAsync();
+
+            return View(daftarMenu);
+        }
+
+        // =========================================
+        // FITUR BARU: MEMULIHKAN DATA MENU
+        // =========================================
+
+        [Authorize(Roles = "Manager")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Restore(int id)
+        {
+            var menu = await _context.Menu
+                .FirstOrDefaultAsync(m =>
+                    m.IdMenu == id && m.IsDeleted);
+
+            if (menu == null)
+            {
+                TempData["ErrorMessage"] =
+                    "Menu tidak ditemukan atau sudah dipulihkan.";
+
+                return RedirectToAction(nameof(Terhapus));
+            }
+
+            try
+            {
+                menu.IsDeleted = false;
+
+                _context.AuditTrail.Add(BuatAudit(
+                    "Restore",
+                    menu.IdMenu,
+                    $"Memulihkan menu: {menu.NamaMenu}"
+                ));
+
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] =
+                    $"Menu {menu.NamaMenu} berhasil dipulihkan.";
+            }
+            catch (DbUpdateException)
+            {
+                TempData["ErrorMessage"] =
+                    "Menu gagal dipulihkan. Silakan coba kembali.";
+            }
+
+            return RedirectToAction(nameof(Terhapus));
         }
 
         // Validasi gambar.

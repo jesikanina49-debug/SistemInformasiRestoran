@@ -27,36 +27,29 @@ namespace SistemInformasiRestoran.Controllers
 
             var viewModel = new DashboardViewModel
             {
-                // Total menu aktif (tidak termasuk Soft Delete).
                 TotalMenu = await _context.Menu
                     .CountAsync(m => !m.IsDeleted),
 
-                // Total meja aktif (tidak termasuk Soft Delete).
                 TotalMeja = await _context.Meja
                     .CountAsync(m => !m.IsDeleted),
 
-                // Pesanan hari ini.
                 PesananHariIni = await _context.Pesanan
                     .CountAsync(p =>
                         p.TanggalPesanan >= hariIni &&
                         p.TanggalPesanan < besok),
 
-                // Pendapatan hari ini.
                 PendapatanHariIni = await _context.Pembayaran
                     .Where(p =>
                         p.TanggalPembayaran >= hariIni &&
                         p.TanggalPembayaran < besok)
                     .SumAsync(p => (decimal?)p.TotalBayar) ?? 0,
 
-                // Total seluruh pendapatan.
                 TotalPendapatan = await _context.Pembayaran
                     .SumAsync(p => (decimal?)p.TotalBayar) ?? 0,
 
-                // Jumlah transaksi pembayaran.
                 TotalTransaksi = await _context.Pembayaran
                     .CountAsync(),
 
-                // Jumlah menu yang sudah terjual dan dibayar.
                 MenuTerjual = await _context.DetailPesanan
                     .Where(d => _context.Pembayaran
                         .Any(p => p.IdPesanan == d.IdPesanan))
@@ -94,13 +87,19 @@ namespace SistemInformasiRestoran.Controllers
                 .ToList();
 
             // Lima pembayaran terbaru.
-            // Riwayat tetap ditampilkan meskipun meja sudah Soft Delete.
             viewModel.AktivitasTerbaru = await _context.Pembayaran
                 .AsNoTracking()
                 .Include(p => p.Pesanan)
                     .ThenInclude(p => p!.Meja)
                 .OrderByDescending(p => p.TanggalPembayaran)
                 .Take(5)
+                .ToListAsync();
+
+            // Mengambil pengaturan diskon untuk ditampilkan di Dashboard.
+            ViewBag.DaftarPengaturanDiskon = await _context.PengaturanDiskon
+                .AsNoTracking()
+                .OrderBy(p => p.JenisDiskon)
+                .ThenBy(p => p.MinimalBelanja)
                 .ToListAsync();
 
             return View(viewModel);

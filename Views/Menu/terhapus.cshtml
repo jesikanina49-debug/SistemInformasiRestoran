@@ -1,0 +1,150 @@
+
+@model IEnumerable<SistemInformasiRestoran.Models.Menu>
+
+@{
+    ViewData["Title"] = "Data Menu Terhapus";
+}
+
+<div class="container-fluid py-3">
+
+    <!-- JUDUL HALAMAN -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Data Menu Terhapus</h2>
+            <p class="text-muted mb-0">
+                Daftar menu yang telah dihapus dan dapat dipulihkan kembali.
+            </p>
+        </div>
+
+        <a asp-controller="Menu"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Kembali ke Data Menu
+        </a>
+    </div>
+
+    <!-- PESAN NOTIFIKASI -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- TABEL DATA MENU TERHAPUS -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            @if (Model == null || !Model.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-trash3 text-muted"
+                       style="font-size: 50px;"></i>
+
+                    <h5 class="mt-3">Tidak Ada Data Terhapus</h5>
+
+                    <p class="text-muted mb-0">
+                        Belum ada menu yang dihapus.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>No</th>
+                                <th>Gambar</th>
+                                <th>Nama Menu</th>
+                                <th>Kategori</th>
+                                <th>Harga</th>
+                                <th>Stok</th>
+                                <th class="text-center">Aksi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @{
+                                int nomor = 1;
+                            }
+
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@nomor</td>
+
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(item.Gambar))
+                                        {
+                                            <img src="~/uploads/menu/@item.Gambar"
+                                                 alt="@item.NamaMenu"
+                                                 style="width:65px;height:55px;
+                                                        object-fit:cover;
+                                                        border-radius:8px;" />
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">
+                                                Tidak ada gambar
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td class="fw-semibold">
+                                        @item.NamaMenu
+                                    </td>
+
+                                    <td>
+                                        @item.Kategori?.NamaKategori
+                                    </td>
+
+                                    <td>
+                                        @item.Harga.ToString("C0",
+                                            new System.Globalization.CultureInfo("id-ID"))
+                                    </td>
+
+                                    <td>@item.Stok</td>
+
+                                    <td class="text-center">
+                                        <form asp-controller="Menu"
+                                              asp-action="Restore"
+                                              asp-route-id="@item.IdMenu"
+                                              method="post"
+                                              onsubmit="return confirm('Yakin ingin memulihkan menu ini?');">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <button type="submit"
+                                                    class="btn btn-success btn-sm">
+                                                <i class="bi bi-arrow-counterclockwise"></i>
+                                                Pulihkan
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+
+                                nomor++;
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+            }
+
+        </div>
+    </div>
+
+</div>

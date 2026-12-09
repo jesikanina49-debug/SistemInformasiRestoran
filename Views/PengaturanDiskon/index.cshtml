@@ -1,0 +1,159 @@
+
+@model IEnumerable<SistemInformasiRestoran.Models.PengaturanDiskon>
+
+@{
+    ViewData["Title"] = "Pengaturan Diskon";
+}
+
+<div class="container-fluid py-3">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold mb-1">Pengaturan Diskon</h2>
+            <p class="text-muted mb-0">
+                Kelola persentase dan minimal belanja untuk setiap diskon.
+            </p>
+        </div>
+
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Kembali ke Dashboard
+        </a>
+    </div>
+
+    <!-- PESAN SUKSES -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
+
+    <!-- INFORMASI -->
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>
+        Pengaturan ini digunakan sebagai dasar perhitungan diskon
+        pada transaksi pemesanan. Perubahan tidak mengubah
+        diskon pada transaksi yang sudah tersimpan.
+    </div>
+
+    <!-- TABEL DISKON -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-percent me-2"></i>
+                Daftar Diskon
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            @if (Model != null && Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width: 60px;">
+                                    No
+                                </th>
+                                <th>Nama Diskon</th>
+                                <th>Jenis Diskon</th>
+                                <th class="text-end">Minimal Belanja</th>
+                                <th class="text-center">Persentase</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center" style="width: 110px;">
+                                    Aksi
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @{
+                                int nomor = 1;
+                            }
+
+                            @foreach (var diskon in Model)
+                            {
+                                <tr>
+                                    <td class="text-center">
+                                        @nomor
+                                    </td>
+
+                                    <td class="fw-semibold">
+                                        @diskon.NamaDiskon
+                                    </td>
+
+                                    <td>
+                                        @diskon.JenisDiskon
+                                    </td>
+
+                                    <td class="text-end">
+                                        @diskon.MinimalBelanja.ToString("C0",
+                                            new System.Globalization.CultureInfo("id-ID"))
+                                    </td>
+
+                                    <td class="text-center">
+                                        <span class="fw-bold text-success">
+                                            @diskon.PersentaseDiskon.ToString("0.##")%
+                                        </span>
+                                    </td>
+
+                                    <td class="text-center">
+                                        @if (diskon.StatusAktif)
+                                        {
+                                            <span class="badge bg-success">
+                                                Aktif
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                Nonaktif
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td class="text-center">
+                                        <a asp-action="Edit"
+                                           asp-route-id="@diskon.IdPengaturanDiskon"
+                                           class="btn btn-sm btn-warning">
+                                            <i class="bi bi-pencil-square"></i>
+                                            Edit
+                                        </a>
+                                    </td>
+                                </tr>
+
+                                nomor++;
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-percent text-muted"
+                       style="font-size: 45px;"></i>
+
+                    <h5 class="mt-3">Belum Ada Pengaturan Diskon</h5>
+
+                    <p class="text-muted mb-0">
+                        Data pengaturan diskon belum tersedia di database.
+                    </p>
+                </div>
+            }
+
+        </div>
+    </div>
+
+</div>

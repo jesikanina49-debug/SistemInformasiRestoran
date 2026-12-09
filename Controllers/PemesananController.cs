@@ -615,9 +615,9 @@ namespace SistemInformasiRestoran.Controllers
                         .Where(d => d.IdPesanan == pesanan.IdPesanan)
                         .SumAsync(d => (decimal?)d.Subtotal) ?? 0;
 
-                // Diskon berdasarkan total belanja.
+                // Mengambil persentase diskon belanja dari database.
                 decimal persentaseDiskonBelanja =
-                    TentukanDiskonBelanja(subtotalPesanan);
+                    await TentukanDiskonBelanjaAsync(subtotalPesanan);
 
                 decimal nominalDiskonBelanja =
                     HitungNominalDiskon(
@@ -625,11 +625,9 @@ namespace SistemInformasiRestoran.Controllers
                         persentaseDiskonBelanja
                     );
 
-                // Promo Jumat sebesar 1%.
+                // Mengambil promo Jumat dari database.
                 decimal persentaseDiskonJumat =
-                    DateTime.Now.DayOfWeek == DayOfWeek.Friday
-                        ? 0.01m
-                        : 0m;
+                    await TentukanDiskonJumatAsync();
 
                 decimal nominalDiskonJumat =
                     HitungNominalDiskon(
@@ -668,7 +666,7 @@ namespace SistemInformasiRestoran.Controllers
                     $"Subtotal Rp{subtotalPesanan:N0}; " +
                     $"Diskon belanja {persentaseDiskonBelanja * 100:N2}% " +
                     $"(Rp{nominalDiskonBelanja:N0}); " +
-                    $"Diskon Jumat {persentaseDiskonJumat * 100:N0}% " +
+                    $"Diskon Jumat {persentaseDiskonJumat * 100:N2}% " +
                     $"(Rp{nominalDiskonJumat:N0}); " +
                     $"Total akhir Rp{totalAkhir:N0}.";
 
@@ -703,25 +701,41 @@ namespace SistemInformasiRestoran.Controllers
             }
         }
 
-        // Menentukan persentase diskon berdasarkan subtotal.
-        private decimal TentukanDiskonBelanja(decimal subtotal)
+        // Mengambil diskon belanja berdasarkan pengaturan database.
+        private async Task<decimal> TentukanDiskonBelanjaAsync(
+            decimal subtotal)
         {
-            if (subtotal >= 1000000)
-                return 0.02m;    // 2%
+            var pengaturan = await _context.PengaturanDiskon
+                .AsNoTracking()
+                .Where(d =>
+                    d.JenisDiskon == "Belanja" &&
+                    d.StatusAktif &&
+                    d.MinimalBelanja <= subtotal)
+                .OrderByDescending(d => d.MinimalBelanja)
+                .FirstOrDefaultAsync();
 
-            if (subtotal >= 500000)
-                return 0.015m;   // 1,5%
+            if (pengaturan == null)
+                return 0m;
 
-            if (subtotal >= 300000)
-                return 0.01m;    // 1%
+            return pengaturan.PersentaseDiskon / 100m;
+        }
 
-            if (subtotal >= 200000)
-                return 0.0075m;  // 0,75%
+        // Mengambil promo Jumat dari pengaturan database.
+        private async Task<decimal> TentukanDiskonJumatAsync()
+        {
+            if (DateTime.Now.DayOfWeek != DayOfWeek.Friday)
+                return 0m;
 
-            if (subtotal >= 100000)
-                return 0.005m;   // 0,50%
+            var pengaturan = await _context.PengaturanDiskon
+                .AsNoTracking()
+                .FirstOrDefaultAsync(d =>
+                    d.JenisDiskon == "Jumat" &&
+                    d.StatusAktif);
 
-            return 0m;
+            if (pengaturan == null)
+                return 0m;
+
+            return pengaturan.PersentaseDiskon / 100m;
         }
 
         // Menghitung nominal diskon dengan pembulatan rupiah.
@@ -765,7 +779,7 @@ namespace SistemInformasiRestoran.Controllers
                 subtotalTersimpan + subtotalKeranjang;
 
             decimal diskonBelanja =
-                TentukanDiskonBelanja(subtotalKeseluruhan);
+                await TentukanDiskonBelanjaAsync(subtotalKeseluruhan);
 
             decimal nominalDiskonBelanja =
                 HitungNominalDiskon(
@@ -774,9 +788,7 @@ namespace SistemInformasiRestoran.Controllers
                 );
 
             decimal diskonJumat =
-                DateTime.Now.DayOfWeek == DayOfWeek.Friday
-                    ? 0.01m
-                    : 0m;
+                await TentukanDiskonJumatAsync();
 
             decimal nominalDiskonJumat =
                 HitungNominalDiskon(
